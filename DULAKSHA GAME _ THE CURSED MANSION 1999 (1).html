@@ -1,0 +1,1154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DULAKSHA GAME | THE CURSED MANSION: 1999</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: #030406;
+    color: #eee;
+    font-family: Georgia, "Noto Sans Sinhala", "Times New Roman", serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  #game { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* Red sanity & proximity vignette */
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, transparent 42%, rgba(110, 6, 12, 0.2) 72%, rgba(155, 10, 18, 0.82) 100%);
+    opacity: 0.18;
+    transition: opacity 0.25s ease;
+  }
+  #vignette.danger {
+    animation: pulseDanger 0.85s ease-in-out infinite alternate;
+  }
+  @keyframes pulseDanger {
+    from { opacity: 0.52; }
+    to { opacity: 0.98; }
+  }
+
+  /* Light pulse screen flash */
+  #pulseFlash {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255, 240, 195, 0.58), transparent 72%);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+  }
+
+  /* Overlay panels */
+  .panel {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: radial-gradient(ellipse, #17191cdd, #020304f7);
+  }
+  .box {
+    width: min(92vw, 570px);
+    max-height: 94vh;
+    overflow-y: auto;
+    padding: 25px 22px;
+    border: 1px solid #88704d;
+    border-radius: 10px;
+    background: #080a0eee;
+    text-align: center;
+    box-shadow: 0 0 55px #7c111144, inset 0 0 24px #00000088;
+  }
+  .brand {
+    font-weight: bold;
+    letter-spacing: 5px;
+    color: #e7d5ad;
+    font-size: clamp(27px, 6vw, 42px);
+    text-shadow: 0 0 18px #8e161c;
+  }
+  .sub {
+    font: 12px Arial, "Noto Sans Sinhala", sans-serif;
+    letter-spacing: 2.5px;
+    color: #aaa;
+    margin: 10px 0 20px;
+  }
+  .title {
+    font-size: clamp(19px, 4vw, 27px);
+    letter-spacing: 2px;
+    margin: 12px 0;
+    color: #eee;
+  }
+  .fieldlabel {
+    display: block;
+    text-align: left;
+    font: 12px Arial, "Noto Sans Sinhala", sans-serif;
+    color: #cbbd9f;
+    margin: 10px 0 4px;
+  }
+  input, select {
+    width: 100%;
+    padding: 13px;
+    background: #111;
+    color: #fff;
+    border: 1px solid #66563e;
+    border-radius: 6px;
+    font: 16px Arial, "Noto Sans Sinhala", sans-serif;
+    text-align: center;
+    margin: 4px 0 8px;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: #c29564;
+    box-shadow: 0 0 10px rgba(194, 149, 100, 0.25);
+  }
+  button {
+    background: linear-gradient(180deg, #8b1b22 0%, #5e1015 100%);
+    color: #fff;
+    border: 1px solid #b78c62;
+    border-radius: 6px;
+    padding: 13px 22px;
+    margin: 8px 5px 4px;
+    font: bold 14px Arial, "Noto Sans Sinhala", sans-serif;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(0.96); }
+  .hint {
+    font: 12px Arial, "Noto Sans Sinhala", sans-serif;
+    color: #aaa;
+    line-height: 1.65;
+    margin-top: 14px;
+  }
+
+  /* In-game HUD */
+  #hud {
+    display: none;
+    position: fixed;
+    z-index: 4;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    font: 13px Arial, "Noto Sans Sinhala", sans-serif;
+    text-shadow: 0 2px 5px #000;
+    pointer-events: none;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  #brandmark {
+    font: bold 12px Arial, sans-serif;
+    letter-spacing: 2px;
+    color: #e0c58b;
+  }
+  .hud-tools {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .hud-btn {
+    margin: 0;
+    padding: 6px 10px;
+    font: bold 11px Arial, "Noto Sans Sinhala", sans-serif;
+    background: rgba(12, 14, 18, 0.84);
+    border: 1px solid rgba(183, 140, 98, 0.72);
+    border-radius: 6px;
+    color: #f1d9b1;
+    box-shadow: none;
+    letter-spacing: 0.4px;
+  }
+  #stats {
+    display: flex;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    margin-top: 7px;
+  }
+  #stats span {
+    background: rgba(8, 10, 14, 0.58);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(136, 112, 77, 0.3);
+  }
+  #goal { color: #e7d5ad; }
+
+  /* Center message with smooth fade */
+  #message {
+    position: fixed;
+    z-index: 5;
+    top: 21%;
+    left: 12px;
+    right: 12px;
+    text-align: center;
+    color: #f1d9b1;
+    font: bold 18px Arial, "Noto Sans Sinhala", sans-serif;
+    text-shadow: 0 2px 8px #000, 0 0 14px rgba(142, 22, 28, 0.75);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+  #message.show { opacity: 1; }
+
+  /* Mobile controls */
+  #controls {
+    display: none;
+    position: fixed;
+    z-index: 5;
+    bottom: 18px;
+    left: 14px;
+    right: 14px;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  .pad {
+    width: 118px;
+    height: 118px;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    border-radius: 50%;
+    background: rgba(16, 24, 32, 0.52);
+    position: relative;
+    pointer-events: auto;
+    touch-action: none;
+    box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.5);
+  }
+  .pad-knob {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    left: 36px;
+    top: 36px;
+    border-radius: 50%;
+    background: rgba(231, 213, 173, 0.3);
+    border: 1px solid rgba(231, 213, 173, 0.68);
+    pointer-events: none;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .actions button {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    padding: 4px;
+    margin: 0;
+    background: radial-gradient(circle, rgba(116, 21, 27, 0.9) 0%, rgba(28, 16, 18, 0.94) 100%);
+    border: 1px solid #b78c62;
+    font: bold 9px Arial, "Noto Sans Sinhala", sans-serif;
+    line-height: 1.25;
+  }
+
+  #cross {
+    position: fixed;
+    display: none;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255, 255, 255, 0.6);
+    font: 20px Arial, sans-serif;
+    pointer-events: none;
+  }
+  #help {
+    position: fixed;
+    z-index: 3;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font: 11px Arial, "Noto Sans Sinhala", sans-serif;
+    color: rgba(221, 221, 221, 0.68);
+    text-shadow: 0 2px 4px #000;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="vignette"></div>
+<div id="pulseFlash"></div>
+
+<div id="hud">
+  <div class="hud-top">
+    <div id="brandmark">DULAKSHA GAME</div>
+    <div class="hud-tools">
+      <button id="langQuickBtn" class="hud-btn" type="button">සිංහල</button>
+      <button id="soundToggle" class="hud-btn" type="button">SOUND: ON</button>
+    </div>
+  </div>
+  <div id="stats">
+    <span id="level">LEVEL 1 / 100</span>
+    <span id="health">SANITY 100</span>
+    <span id="items">RELICS 0/1</span>
+    <span id="charges">CHARGES 3</span>
+    <span id="goal">Find the lost relic</span>
+  </div>
+</div>
+
+<div id="cross">+</div>
+<div id="message"></div>
+<div id="help"></div>
+
+<div id="start" class="panel">
+  <div class="box">
+    <div class="brand">DULAKSHA GAME</div>
+    <div class="sub" id="production">A DULAKSHA GAME PRODUCTION</div>
+    <div class="title">THE CURSED MANSION: 1999</div>
+    <p id="tagline" style="font:14px Arial,'Noto Sans Sinhala',sans-serif;color:#bbb;margin:0 0 12px">A dark place remembers every visitor.</p>
+
+    <label class="fieldlabel" id="languageLabel" for="language">LANGUAGE</label>
+    <select id="language">
+      <option value="en">English</option>
+      <option value="si">සිංහල</option>
+    </select>
+
+    <label class="fieldlabel" id="nameLabel" for="player">PLAYER NAME</label>
+    <input id="player" maxlength="18" placeholder="ENTER YOUR NAME" autocomplete="off"><br>
+    <button id="startBtn" type="button">START GAME</button>
+
+    <div class="hint" id="instructions">
+      Mobile: left pad to move · drag the right side to look · buttons to interact.<br>
+      Desktop: WASD · mouse to look · E interact · F light pulse · Shift run.<br>
+      Explore, collect relics, avoid the shadow and escape each chapter.
+    </div>
+  </div>
+</div>
+
+<div id="end" class="panel" style="display:none">
+  <div class="box">
+    <div class="brand">DULAKSHA GAME</div>
+    <div class="title" id="endTitle">CHAPTER COMPLETE</div>
+    <p id="endText" style="font:14px Arial,'Noto Sans Sinhala',sans-serif;color:#ccc;line-height:1.6"></p>
+    <button id="again" type="button">PLAY AGAIN</button>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="pad" id="pad"><div class="pad-knob" id="knob"></div></div>
+  <div class="actions">
+    <button id="pulse" type="button">LIGHT<br>PULSE</button>
+    <button id="use" type="button">INTERACT</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // =========================================================
+  // Exact Bilingual Dictionary (English & සිංහල)
+  // =========================================================
+  let lang = 'en';
+  const words = {
+    en: {
+      toggleNext: 'සිංහල',
+      production: 'A DULAKSHA GAME PRODUCTION',
+      tagline: 'A dark place remembers every visitor.',
+      language: 'LANGUAGE',
+      name: 'PLAYER NAME',
+      placeholder: 'ENTER YOUR NAME',
+      start: 'START GAME',
+      instructions: 'Mobile: left pad to move · drag the right side to look · buttons to interact.<br>Desktop: WASD · mouse to look · E interact · F light pulse · Shift run.<br>Explore, collect relics, avoid the shadow and escape each chapter.',
+      helpBar: 'DULAKSHA GAME · WASD / TOUCH · E INTERACT · F LIGHT · SHIFT RUN',
+      level: 'LEVEL',
+      sanity: 'SANITY',
+      relics: 'RELICS',
+      charges: 'CHARGES',
+      find: 'Find the lost relic',
+      exit: 'Find the exit',
+      road: 'Reach the road marker',
+      pulse: 'LIGHT<br>PULSE',
+      interact: 'INTERACT',
+      soundOn: 'SOUND: ON',
+      soundOff: 'SOUND: OFF',
+      welcome: 'WELCOME TO DULAKSHA GAME, ',
+      recovered: 'A lost relic has been recovered.',
+      sealed: 'The gate is sealed. Find ',
+      more: ' more relic(s).',
+      search: 'Search the rooms for glowing relics.',
+      noCharges: 'No light charges left.',
+      recoil: 'The shadow recoils from the light!',
+      light: 'The light briefly cuts through the darkness.',
+      roadMsg: 'THE ESCAPE ROAD — reach the glowing gate',
+      chapter: 'LEVEL ',
+      complete: 'YOU ESCAPED THE CURSE',
+      lost: 'THE SHADOW FOUND YOU',
+      winText: 'Congratulations ',
+      winEnd: '. You completed all 100 levels. THANK YOU FOR PLAYING DULAKSHA GAME.',
+      loseText: 'Your journey ends here. Restart to enter the mansion again.',
+      playAgain: 'PLAY AGAIN',
+      chapters: [
+        'THE MANSION', 'SECRET ROOMS', 'THE OLD WING', 'THE BASEMENT', 'THE FORGOTTEN CHAPEL',
+        'THE GARDEN', 'THE FOREST ROAD', 'THE ESCAPE ROUTE', 'THE LAST NIGHT', 'THE FINAL CURSE'
+      ]
+    },
+    si: {
+      toggleNext: 'English',
+      production: 'දුලක්ෂ ගේම් නිෂ්පාදනයක්',
+      tagline: 'අඳුරු තැනක් තමන් වෙත පැමිණෙන හැම කෙනෙක්ම මතක තබා ගනී.',
+      language: 'භාෂාව තෝරන්න',
+      name: 'ක්‍රීඩකයාගේ නම',
+      placeholder: 'ඔබේ නම ඇතුළත් කරන්න',
+      start: 'ක්‍රීඩාව ආරම්භ කරන්න',
+      instructions: 'ජංගම දුරකථනය: වම් පැත්තේ පාලකයෙන් ගමන් කරන්න · දකුණු පැත්ත ඇද කැමරාව හරවන්න · බොත්තම් භාවිතයෙන් ක්‍රියා කරන්න.<br>පරිගණකය: WASD — ගමන් කරන්න · මවුසය — බලන දිශාව හරවන්න · E — ක්‍රියා කරන්න · F — ආලෝකය යොදන්න · Shift — වේගයෙන් දුවන්න.<br>කාමර සොයන්න, පුරාවස්තු එකතු කරන්න, සෙවණැල්ලෙන් බේරී පිටවීම සොයාගන්න.',
+      helpBar: 'DULAKSHA GAME · WASD / ස්පර්ශය · E ක්‍රියා කරන්න · F ආලෝකය · SHIFT දුවන්න',
+      level: 'මට්ටම',
+      sanity: 'මානසික ශක්තිය',
+      relics: 'පුරාවස්තු',
+      charges: 'ආලෝක බලය',
+      find: 'නැතිවූ පුරාවස්තුව සොයන්න',
+      exit: 'පිටවීම සොයන්න',
+      road: 'මාර්ගයේ සලකුණට යන්න',
+      pulse: 'ආලෝක<br>තරංගය',
+      interact: 'ක්‍රියා කරන්න',
+      soundOn: 'ශබ්දය: ක්‍රියාත්මකයි',
+      soundOff: 'ශබ්දය: අක්‍රියයි',
+      welcome: 'දුලක්ෂ ගේම් වෙත සාදරයෙන් පිළිගනිමු, ',
+      recovered: 'නැතිවූ පුරාවස්තුවක් සොයාගත්තා.',
+      sealed: 'දොරටුව තවමත් වසා ඇත. තවත් පුරාවස්තු ',
+      more: 'ක් සොයාගන්න.',
+      search: 'දිලිසෙන පුරාවස්තු සොයා කාමර පරීක්ෂා කරන්න.',
+      noCharges: 'ආලෝක බලය අවසන්.',
+      recoil: 'සෙවණැල්ල ආලෝකයෙන් පසුබසී!',
+      light: 'ආලෝකය අඳුර මොහොතකට දුරු කරයි.',
+      roadMsg: 'පලායන මාර්ගය — දිලිසෙන දොරටුව වෙත යන්න',
+      chapter: 'මට්ටම ',
+      complete: 'ඔබ ශාපයෙන් ගැලවුණා',
+      lost: 'සෙවණැල්ල ඔබව සොයාගත්තා',
+      winText: 'සුබ පැතුම් ',
+      winEnd: '. ඔබ මට්ටම් 100ම සම්පූර්ණ කළා. DULAKSHA GAME සමඟ ක්‍රීඩා කළාට ස්තුතියි.',
+      loseText: 'ඔබේ ගමන මෙතැනින් අවසන්. නැවත ආරම්භ කර මන්දිරයට ඇතුළු වන්න.',
+      playAgain: 'නැවත ක්‍රීඩා කරන්න',
+      chapters: [
+        'ශාපලත් මන්දිරය', 'රහස් කාමර', 'පැරණි කොටස', 'යටි මහල', 'අමතක වූ දේවස්ථානය',
+        'උද්‍යානය', 'වනාන්තර මාර්ගය', 'පලායන මාර්ගය', 'අවසන් රාත්‍රිය', 'අවසන් ශාපය'
+      ]
+    }
+  };
+  const t = k => words[lang][k];
+
+  function applyLanguage() {
+    lang = $('language').value === 'si' ? 'si' : 'en';
+    document.documentElement.lang = lang;
+    $('production').textContent = t('production');
+    $('tagline').textContent = t('tagline');
+    $('languageLabel').textContent = t('language');
+    $('nameLabel').textContent = t('name');
+    $('player').placeholder = t('placeholder');
+    $('startBtn').textContent = t('start');
+    $('instructions').innerHTML = t('instructions');
+    $('pulse').innerHTML = t('pulse');
+    $('use').textContent = t('interact');
+    $('again').textContent = t('playAgain');
+    $('soundToggle').textContent = soundOn ? t('soundOn') : t('soundOff');
+    $('langQuickBtn').textContent = t('toggleNext');
+    $('help').textContent = t('helpBar');
+    hud();
+  }
+
+  // =========================================================
+  // Upgraded Web Audio API Horror Sound Engine
+  // =========================================================
+  let audioCtx = null, master = null, ambientNode = null, soundOn = true;
+  let lastHeartbeat = 0, lastScare = 0, lastStep = 0;
+
+  function initAudio() {
+    if (!soundOn) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (!master) {
+        master = audioCtx.createGain();
+        master.gain.value = 0.28;
+        master.connect(audioCtx.destination);
+        startAmbience();
+      }
+    } catch (e) {}
+  }
+
+  function playTone(freq, duration = 0.25, volume = 0.14, type = 'sine') {
+    if (!soundOn) return;
+    try {
+      initAudio();
+      if (!audioCtx || !master) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(Math.max(35, freq * 0.55), now + duration);
+      g.gain.setValueAtTime(volume, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      o.connect(g);
+      g.connect(master);
+      o.start(now);
+      o.stop(now + duration);
+    } catch (e) {}
+  }
+
+  // Low eerie ambient mansion drone
+  function startAmbience() {
+    if (!audioCtx || ambientNode) return;
+    try {
+      const drone = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+      drone.type = 'sawtooth';
+      drone.frequency.value = 48;
+      filter.type = 'lowpass';
+      filter.frequency.value = 115;
+      gain.gain.value = 0.11;
+      drone.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      drone.start();
+      ambientNode = drone;
+    } catch (e) {}
+  }
+
+  // Dynamic lub-dub heartbeat scaled by ghost distance
+  function playHeartbeat(intensity = 0.5) {
+    if (!soundOn || !audioCtx || !master) return;
+    try {
+      const now = audioCtx.currentTime;
+      [0, 0.17].forEach((delay, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(i === 0 ? 64 : 52, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(28, now + delay + 0.16);
+        g.gain.setValueAtTime(0.001, now + delay);
+        g.gain.linearRampToValueAtTime(0.45 * intensity, now + delay + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.22);
+        osc.connect(g).connect(master);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.24);
+      });
+    } catch (e) {}
+  }
+
+  // Subtle footstep thud while walking/running
+  function playFootstep(runningFast = false) {
+    if (!soundOn || !audioCtx || !master) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(runningFast ? 115 : 92, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.07);
+      g.gain.setValueAtTime(runningFast ? 0.09 : 0.06, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(g).connect(master);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    } catch (e) {}
+  }
+
+  // Chilling dissonant horror stinger on close ghost proximity / hit
+  function playScareStinger() {
+    if (!soundOn || !audioCtx || !master) return;
+    const now = audioCtx.currentTime;
+    if (now - lastScare < 2.2) return;
+    lastScare = now;
+    try {
+      [290, 311, 587, 830].forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const g = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * (i % 2 === 0 ? 0.45 : 1.18), now + 0.65);
+        filter.type = 'bandpass';
+        filter.frequency.value = 920;
+        filter.Q.value = 2;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.18, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        osc.connect(filter).connect(g).connect(master);
+        osc.start(now);
+        osc.stop(now + 0.75);
+      });
+    } catch (e) {}
+  }
+
+  // Deep gong for gate unlock / level completion
+  function playGong() {
+    if (!soundOn || !audioCtx || !master) return;
+    try {
+      const now = audioCtx.currentTime;
+      [110, 165, 224].forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, now);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(i === 0 ? 0.42 : 0.14, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.6);
+        osc.connect(g).connect(master);
+        osc.start(now);
+        osc.stop(now + 1.65);
+      });
+    } catch (e) {}
+  }
+
+  function soundToggle() {
+    soundOn = !soundOn;
+    if (soundOn) {
+      initAudio();
+      if (master) master.gain.value = 0.28;
+    } else if (master) {
+      master.gain.value = 0;
+    }
+    $('soundToggle').textContent = soundOn ? t('soundOn') : t('soundOff');
+  }
+
+  // =========================================================
+  // 3D Scene, levelGroup & Game State
+  // =========================================================
+  let scene, camera, renderer, clock, levelGroup;
+  let ghost, sentinels = [], items = [], flickeringLights = [], colliders = [];
+  let keys = {}, running = false, msgTimer = null;
+  let level = 1, sanity = 100, charges = 3, got = 0, need = 1;
+  let playerName = 'Player', yaw = 0, pitch = 0, move = { x: 0, y: 0 };
+  let player = { x: 0, z: 8.5 }, ghostSpeed = 0.72, chapter = 0;
+  let carMode = false, carSpeed = 0, carGroup = null, exitGate = null;
+
+  function msg(s) {
+    const el = $('message');
+    el.textContent = s;
+    el.classList.add('show');
+    playTone(420, 0.09, 0.035);
+    if (msgTimer) clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function hud() {
+    $('level').textContent = `${t('level')} ${level} / 100`;
+    $('health').textContent = `${t('sanity')} ${Math.max(0, Math.round(sanity))}`;
+    $('items').textContent = `${t('relics')} ${got}/${need}`;
+    $('charges').textContent = `${t('charges')} ${charges}`;
+    $('goal').textContent = got < need ? t('find') : (carMode ? t('road') : t('exit'));
+  }
+
+  function mat(color, rough = 0.9, em = 0, emIntensity = 1) {
+    return new THREE.MeshStandardMaterial({ color, roughness: rough, emissive: em, emissiveIntensity: emIntensity });
+  }
+
+  function addBox(x, y, z, w, h, d, material, solid = false) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    levelGroup.add(m);
+    if (solid) {
+      colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+    }
+    return m;
+  }
+
+  function isBlocked(x, z, r = 0.45) {
+    if (x < -11.6 || x > 11.6 || z < -10.8 || z > 10.8) return true;
+    for (const c of colliders) {
+      if (x + r > c.minX && x - r < c.maxX && z + r > c.minZ && z - r < c.maxZ) return true;
+    }
+    return false;
+  }
+
+  function setup() {
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030507);
+    scene.fog = new THREE.FogExp2(0x05070a, 0.038);
+
+    camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 120);
+    // Dedicated camera flashlight (protected from level clearing)
+    camera.add(new THREE.PointLight(0xffd7a0, 2.0, 12));
+    scene.add(camera);
+
+    scene.add(new THREE.HemisphereLight(0x778399, 0x090609, 0.6));
+    const moon = new THREE.DirectionalLight(0x9aaac4, 0.7);
+    moon.position.set(-5, 10, 4);
+    moon.castShadow = true;
+    scene.add(moon);
+
+    // Dedicated group for all per-level geometry
+    levelGroup = new THREE.Group();
+    scene.add(levelGroup);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    $('game').innerHTML = '';
+    $('game').appendChild(renderer.domElement);
+
+    clock = new THREE.Clock();
+    buildLevel();
+
+    renderer.domElement.addEventListener('click', () => {
+      if (running && innerWidth > 700) renderer.domElement.requestPointerLock?.();
+    });
+  }
+
+  function buildGhost() {
+    const g = new THREE.Group();
+    const gmat = new THREE.MeshStandardMaterial({
+      color: 0xd8d9e1, transparent: true, opacity: 0.78, emissive: 0x263344, roughness: 0.25
+    });
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.68, 2.4, 12), gmat);
+    body.position.y = 1.2;
+    g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), gmat);
+    head.position.y = 2.4;
+    g.add(head);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1d28 });
+    for (const ex of [-0.16, 0.16]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
+      eye.position.set(ex, 2.45, 0.35);
+      g.add(eye);
+    }
+    return g;
+  }
+
+  function buildLevel() {
+    // Clear only levelGroup children so camera & flashlight remain untouched
+    while (levelGroup.children.length > 0) {
+      levelGroup.remove(levelGroup.children[0]);
+    }
+    colliders = [];
+    flickeringLights = [];
+    sentinels = [];
+    items = [];
+    carGroup = null;
+
+    scene.fog = new THREE.FogExp2(chapter >= 6 ? 0x10131a : 0x05070a, chapter >= 6 ? 0.025 : 0.038);
+    const floorMat = mat(chapter >= 6 ? 0x202a24 : 0x25211e);
+    const wallMat = mat(chapter >= 6 ? 0x18221c : 0x282426);
+    const wood = mat(0x49362b);
+    const glow = mat(0x9acbe2, 0.35, 0x3b8ec4, 1.5);
+
+    // Floor & outer arena walls
+    addBox(0, -0.2, 0, 26, 0.4, 24, floorMat, false);
+    addBox(0, 2, -12, 26, 4, 0.5, wallMat, false);
+    addBox(0, 2, 12, 26, 4, 0.5, wallMat, false);
+    addBox(-13, 2, 0, 0.5, 4, 24, wallMat, false);
+    addBox(13, 2, 0, 0.5, 4, 24, wallMat, false);
+
+    // Interior walls (solid AABBs)
+    const variant = level % 5;
+    for (let i = 0; i < 5; i++) {
+      const z = -8 + i * 4.2;
+      const x = (i % 2 ? 1 : -1) * (3.2 + (variant % 3));
+      addBox(x, 1.7, z, 0.4, 3.4, 3.2, wallMat, true);
+    }
+    // Wood furniture props
+    for (let i = 0; i < 6; i++) {
+      const x = -9 + i * 3.5;
+      const z = i % 2 ? 7 : -7;
+      addBox(x, 0.55, z, 1.7, 1.1, 0.9, wood, true);
+    }
+    // Flickering point lights
+    for (let i = 0; i < 10; i++) {
+      const light = new THREE.PointLight(i % 2 ? 0x8d2029 : 0xffb66a, 0.65, 6);
+      light.position.set(Math.sin(i * 4) * 10, 1.8, Math.cos(i * 3) * 9);
+      levelGroup.add(light);
+      flickeringLights.push({ light, base: 0.65, phase: i * 1.7 });
+    }
+    // Forest trees for chapter 6+
+    if (chapter >= 5) {
+      for (let i = 0; i < 20; i++) {
+        const x = Math.sin(i * 13) * 10.5;
+        const z = Math.cos(i * 7) * 9.8;
+        if (Math.hypot(x, z - 8.5) < 2.2) continue;
+        addBox(x, 1.7, z, 0.45, 3.4, 0.45, mat(0x201b16), false);
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.8, 3, 7), mat(0x101c17));
+        crown.position.set(x, 3.7, z);
+        levelGroup.add(crown);
+      }
+    }
+
+    // Exit gate on north wall (-Z)
+    exitGate = addBox(0, 1.5, -11.55, 2.6, 3.1, 0.25, mat(0x3a1c17, 0.7, 0x3b0804, 1.2), false);
+
+    // Relics
+    got = 0;
+    need = 1 + (Math.floor((level - 1) / 20) % 3);
+    for (let i = 0; i < need; i++) {
+      let x = ((i * 7 + level * 3) % 17) - 8;
+      let z = ((i * 11 + level * 5) % 16) - 8;
+      if (Math.abs(z) < 2.5) z += 3.5;
+      if (isBlocked(x, z, 0.6)) { x = (i - 1) * 3; z = 0; }
+      const relic = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), glow.clone());
+      relic.position.set(x, 0.85, z);
+      levelGroup.add(relic);
+      items.push(relic);
+    }
+
+    // Primary shadow ghost
+    ghost = buildGhost();
+    ghost.position.set(-9, 0, -9);
+    levelGroup.add(ghost);
+
+    // Extra spectral sentinels in final chapters
+    if (chapter >= 8) {
+      for (let i = 0; i < 2; i++) {
+        const s = buildGhost();
+        s.position.set(i ? 9 : -9, 0, i ? 6 : -6);
+        levelGroup.add(s);
+        sentinels.push(s);
+      }
+    }
+
+    // Reset player facing north (-Z) toward exit gate
+    player.x = 0;
+    player.z = 8.5;
+    yaw = 0;
+    pitch = 0;
+    carSpeed = 0;
+    camera.position.set(player.x, 1.7, player.z);
+
+    // Working Car Mode (Level 81+)
+    carMode = level >= 81;
+    if (carMode) {
+      carGroup = new THREE.Group();
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.65, 3.8), mat(0x252b30, 0.4));
+      chassis.position.set(0, 0.65, 0);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.75, 1.8), mat(0x101a20, 0.3));
+      cabin.position.set(0, 1.3, 0.2);
+
+      // Forward-facing headlight glow meshes & point lights
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4 });
+      for (const hx of [-0.7, 0.7]) {
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), hlMat);
+        lamp.position.set(hx, 0.72, -1.92);
+        const beam = new THREE.PointLight(0xfff1c2, 1.8, 14);
+        beam.position.set(hx, 0.72, -2.4);
+        carGroup.add(lamp, beam);
+      }
+      carGroup.add(chassis, cabin);
+      carGroup.position.set(player.x, 0, player.z);
+      levelGroup.add(carGroup);
+      msg(t('roadMsg'));
+    }
+  }
+
+  function advance() {
+    if (level >= 100) {
+      finish(true);
+      return;
+    }
+    playGong();
+    level++;
+    chapter = Math.floor((level - 1) / 10);
+    ghostSpeed = 0.72 + level * 0.009;
+    charges = Math.min(8, charges + 1);
+    sanity = Math.min(100, sanity + 12);
+    buildLevel();
+    hud();
+    msg(`${t('chapter')} ${level} — ${t('chapters')[chapter]}`);
+  }
+
+  function finish(win) {
+    running = false;
+    $('vignette').classList.remove('danger');
+    if (document.pointerLockElement) document.exitPointerLock?.();
+    $('end').style.display = 'flex';
+    $('endTitle').textContent = win ? t('complete') : t('lost');
+    $('endText').textContent = win ? `${t('winText')}${playerName}${t('winEnd')}` : t('loseText');
+    if (win) playGong(); else playScareStinger();
+  }
+
+  function interact() {
+    if (!running) return;
+    initAudio();
+    let found = -1;
+    for (let i = 0; i < items.length; i++) {
+      if (Math.hypot(items[i].position.x - player.x, items[i].position.z - player.z) < 2.2) {
+        found = i;
+        break;
+      }
+    }
+    if (found >= 0) {
+      levelGroup.remove(items[found]);
+      items.splice(found, 1);
+      got++;
+      if (got >= need && exitGate) {
+        exitGate.material.emissive.setHex(0x2d8a4e);
+        exitGate.material.emissiveIntensity = 1.7;
+        playGong();
+      } else {
+        playTone(740, 0.4, 0.14);
+      }
+      msg(t('recovered'));
+      hud();
+      return;
+    }
+    if (Math.hypot(player.x, player.z + 11.2) < 3.0) {
+      if (got >= need) advance();
+      else msg(`${t('sealed')}${need - got}${t('more')}`);
+    } else {
+      msg(t('search'));
+    }
+  }
+
+  function pulse() {
+    if (!running) return;
+    initAudio();
+    if (charges <= 0) {
+      msg(t('noCharges'));
+      return;
+    }
+    charges--;
+    const flash = $('pulseFlash');
+    flash.style.opacity = '1';
+    setTimeout(() => { flash.style.opacity = '0'; }, 80);
+
+    let repelled = false;
+    for (const g of [ghost, ...sentinels]) {
+      const dx = g.position.x - player.x;
+      const dz = g.position.z - player.z;
+      const d = Math.hypot(dx, dz);
+      if (d < 8) {
+        g.position.x = Math.max(-11, Math.min(11, g.position.x + (dx / (d || 1)) * 4.5));
+        g.position.z = Math.max(-10.5, Math.min(10.5, g.position.z + (dz / (d || 1)) * 4.5));
+        repelled = true;
+      }
+    }
+    if (repelled) {
+      msg(t('recoil'));
+      playTone(180, 0.5, 0.24, 'square');
+    } else {
+      msg(t('light'));
+      playTone(520, 0.35, 0.15);
+    }
+    hud();
+  }
+
+  function movePlayer(dt, now) {
+    let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - move.y;
+    let s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + move.x;
+    const len = Math.hypot(f, s);
+    if (len > 1) { f /= len; s /= len; }
+    const isRunning = !!(keys.ShiftLeft || keys.ShiftRight);
+    const speed = isRunning ? 5.2 : 3.2;
+
+    if (carMode) {
+      carSpeed += (f > 0 ? 4.2 : f < 0 ? -3.5 : 0) * dt;
+      carSpeed *= Math.pow(0.28, dt);
+      carSpeed = Math.max(-2.5, Math.min(8.5, carSpeed));
+      yaw -= s * dt * 1.4;
+      const dx = -Math.sin(yaw) * carSpeed * dt;
+      const dz = -Math.cos(yaw) * carSpeed * dt;
+      if (!isBlocked(player.x + dx, player.z, 0.7)) player.x += dx;
+      if (!isBlocked(player.x, player.z + dz, 0.7)) player.z += dz;
+      if (carGroup) {
+        carGroup.position.set(player.x, 0, player.z);
+        carGroup.rotation.y = yaw;
+      }
+    } else {
+      const dx = (-Math.sin(yaw) * f + Math.cos(yaw) * s) * speed * dt;
+      const dz = (-Math.cos(yaw) * f - Math.sin(yaw) * s) * speed * dt;
+      const moved = Math.hypot(dx, dz) > 0.004;
+      if (!isBlocked(player.x + dx, player.z)) player.x += dx;
+      if (!isBlocked(player.x, player.z + dz)) player.z += dz;
+      if (moved && now - lastStep > (isRunning ? 0.30 : 0.46)) {
+        lastStep = now;
+        playFootstep(isRunning);
+      }
+    }
+
+    camera.position.set(player.x, carMode ? 2.3 : 1.7, player.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  }
+
+  function animate() {
+    if (!running) return;
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.04);
+    const now = performance.now() * 0.001;
+
+    movePlayer(dt, now);
+
+    // Floating & rotating relics
+    items.forEach(i => {
+      i.rotation.y += dt * 1.6;
+      i.position.y = 0.85 + Math.sin(now * 2.2 + i.position.x) * 0.12;
+    });
+
+    // Subtle flickering lights
+    flickeringLights.forEach(fl => {
+      fl.light.intensity = fl.base + Math.sin(now * 7 + fl.phase) * 0.15;
+    });
+
+    // Move ghost & sentinels toward player
+    let closest = Infinity;
+    for (const g of [ghost, ...sentinels]) {
+      const dx = player.x - g.position.x;
+      const dz = player.z - g.position.z;
+      const d = Math.hypot(dx, dz);
+      if (d < closest) closest = d;
+      const spd = ghostSpeed * (carMode ? 1.15 : 1) * (g === ghost ? 1 : 0.72);
+      g.position.x += (dx / (d || 1)) * spd * dt;
+      g.position.z += (dz / (d || 1)) * spd * dt;
+      g.lookAt(player.x, 1, player.z);
+    }
+
+    // Dynamic heartbeat within 10 units
+    if (closest < 10) {
+      const tension = Math.max(0.18, Math.min(1, 1 - closest / 10));
+      const gap = Math.max(0.32, 1.05 - tension * 0.7);
+      if (now - lastHeartbeat > gap) {
+        lastHeartbeat = now;
+        playHeartbeat(tension);
+      }
+    }
+
+    // Red sanity / proximity vignette
+    const vig = $('vignette');
+    if (closest < 2.5 || sanity < 60) {
+      vig.classList.add('danger');
+      vig.style.opacity = '';
+    } else {
+      vig.classList.remove('danger');
+      vig.style.opacity = '0.18';
+    }
+
+    // Scare stinger when ghost gets dangerously close
+    if (closest < 2.5) {
+      playScareStinger();
+    }
+
+    // Sanity drain on contact
+    if (closest < 1.35) {
+      sanity -= dt * (carMode ? 7 : 12);
+      hud();
+      if (sanity <= 0) {
+        sanity = 0;
+        hud();
+        finish(false);
+        return;
+      }
+    }
+
+    if (carMode && player.z < -9.2 && got >= need) advance();
+    renderer.render(scene, camera);
+  }
+
+  function start() {
+    playerName = $('player').value.trim() || 'Player';
+    $('start').style.display = 'none';
+    $('hud').style.display = 'block';
+    $('cross').style.display = 'block';
+    $('controls').style.display = 'flex';
+    initAudio();
+    setup();
+    running = true;
+    applyLanguage();
+    msg(`${t('welcome')}${playerName.toUpperCase()}`);
+    hud();
+    animate();
+  }
+
+  // Event listeners
+  $('language').addEventListener('change', applyLanguage);
+  $('langQuickBtn').onclick = () => {
+    $('language').value = lang === 'en' ? 'si' : 'en';
+    applyLanguage();
+  };
+  $('startBtn').onclick = start;
+  $('again').onclick = () => location.reload();
+  $('pulse').onclick = pulse;
+  $('use').onclick = interact;
+  $('soundToggle').onclick = soundToggle;
+
+  document.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'KeyE') interact();
+    if (e.code === 'KeyF') pulse();
+  });
+  document.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  // Virtual joystick pad
+  const pad = $('pad');
+  const knob = $('knob');
+  function padMove(e) {
+    const r = pad.getBoundingClientRect();
+    const nx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2)));
+    const ny = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 2)));
+    move = { x: nx, y: ny };
+    knob.style.transform = `translate(${nx * 28}px, ${ny * 28}px)`;
+  }
+  function padReset() {
+    move = { x: 0, y: 0 };
+    knob.style.transform = 'translate(0px, 0px)';
+  }
+  pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); padMove(e); });
+  pad.addEventListener('pointermove', e => { if (e.buttons) padMove(e); });
+  pad.addEventListener('pointerup', padReset);
+  pad.addEventListener('pointercancel', padReset);
+
+  // Touch drag look on right side
+  let look = null;
+  document.addEventListener('touchstart', e => {
+    const t0 = e.changedTouches[0];
+    if (t0.clientX > innerWidth * 0.42) look = { x: t0.clientX, y: t0.clientY, id: t0.identifier };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!look) return;
+    for (const t0 of e.changedTouches) {
+      if (t0.identifier === look.id) {
+        yaw -= (t0.clientX - look.x) * 0.006;
+        pitch = Math.max(-1.1, Math.min(1.1, pitch - (t0.clientY - look.y) * 0.006));
+        look = { x: t0.clientX, y: t0.clientY, id: t0.identifier };
+      }
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    for (const t0 of e.changedTouches) {
+      if (look && t0.identifier === look.id) look = null;
+    }
+  }, { passive: true });
+
+  // Desktop mouse look with pointer lock
+  document.addEventListener('mousemove', e => {
+    if (document.pointerLockElement === $('game').querySelector('canvas')) {
+      yaw -= e.movementX * 0.002;
+      pitch = Math.max(-1.1, Math.min(1.1, pitch - e.movementY * 0.002));
+    }
+  });
+
+  addEventListener('resize', () => {
+    if (camera && renderer) {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    }
+  });
+
+  applyLanguage();
+})();
+</script>
+</body>
+</html>
